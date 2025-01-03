@@ -131,3 +131,96 @@ docker run -d \
   prom/prometheus
 ```
 
+### 🔹 Deploy cAdvisor
+
+```bash
+docker run -d \
+  --name=cadvisor \
+  --network monitor-net \
+  --volume=/:/rootfs:ro \
+  --volume=/var/run:/var/run:ro \
+  --volume=/sys:/sys:ro \
+  --volume=/var/lib/docker/:/var/lib/docker:ro \
+  --publish=8082:8080 \
+  --detach=true \
+  --device=/dev/kmsg \
+  gcr.io/cadvisor/cadvisor:latest
+```
+
+### 🔹 Deploy Node Exporter
+
+```bash
+docker run -d \
+  --name=node-exporter \
+  --network monitor-net \
+  -p 9100:9100 \
+  prom/node-exporter
+```
+
+### 🔹 Deploy Grafana
+
+```bash
+docker run -d \
+  --name=grafana \
+  --network monitor-net \
+  -p 4001:3000 \
+  -v grafana-data:/var/lib/grafana \
+  grafana/grafana
+```
+
+**Visit:** [http://localhost:4001](http://localhost:4001)  
+**Default login:** `admin / admin`
+
+**Add Prometheus as a data source:**  
+`http://prometheus:9090`
+
+**Import Dashboard ID:** `1860` (Node Exporter Full)
+
+## 🔒 Security & Isolation
+
+- All ports are exposed **only on `localhost`**
+- Ollama and WebUI are isolated using the dedicated Docker network `ollama-net`
+- Monitoring stack uses a separate internal network `monitor-net`
+- No external traffic or cloud dependency — ideal for offline, air-gapped environments
+
+---
+
+## ✅ Features
+
+- 📦 One-command deploy (via GitHub Actions optional)
+- 🔐 Air-gapped: models and data stay local
+- 📊 Optional full system & container metrics
+- ♻️ Easy to reset or rebuild using Docker volumes and networks
+
+---
+
+## 📁 Folder Structure
+
+```txt
+.
+├── prometheus.yml
+├── LICENCE
+├── README.md
+└── .github
+    └── workflows
+        ├── deploy-llm.yml
+        ├── deploy-monitoring.yml
+        └── teardown-llm.yml
+```
+
+## 📄 License
+
+**MIT** — free to use, adapt, and modify.
+
+---
+
+## 🙌 Credits
+
+This project makes use of the following open-source tools:
+
+- [**Ollama**](https://github.com/ollama/ollama) — Local LLM runtime
+- [**Open WebUI**](https://github.com/open-webui/open-webui) — Frontend for LLM interactions
+- [**Prometheus**](https://prometheus.io) — Metrics collection and alerting toolkit
+- [**Grafana**](https://grafana.com) — Interactive dashboards and data visualization
+- [**cAdvisor**](https://github.com/google/cadvisor) — Container resource usage and performance analysis
+- [**Node Exporter**](https://github.com/prometheus/node_exporter) — Host-level system metrics exporter
