@@ -49,3 +49,24 @@ Thank you for your interest in contributing to the **Isolated Local LLM Deployme
 - `prometheus.yml`: Prometheus configuration
 - `README.md`: Project overview and getting started guide
 
+---
+
+## Code of Conduct
+
+Be respectful and constructive in all project interactions. Abusive or discriminatory behavior will not be tolerated.
+
+---
+
+## License
+
+By contributing, you agree that your contributions will be licensed under the [MIT License](./LICENSE).
+
+---
+
+## Credits
+
+This project builds upon great open-source work including Ollama, Open WebUI, Prometheus, Grafana, cAdvisor, and Node Exporter.
+
+---
+
+**Thank you for helping to make local, secure, and private AI deployment possible for all!**
