@@ -86,3 +86,27 @@ jobs:
           git tag -a "${{ github.event.inputs.version }}" -m "Release ${{ github.event.inputs.version }}"
           git push origin "${{ github.event.inputs.version }}"
 
+      - name: Create GitHub Release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.ACCESS_GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.event.inputs.version }}
+          release_name: Release ${{ github.event.inputs.version }}
+          body: |
+            ## Release ${{ github.event.inputs.version }}
+            ### 🚀 What's New
+            - Version ${{ github.event.inputs.version }}
+            - Docker images pushed to GHCR
+
+            ### 📦 Docker Usage (GHCR)
+            ```bash
+            docker pull ghcr.io/1devspace/local-llm:${{ github.event.inputs.version }}
+            ```
+
+
+      - name: Summary
+        run: |
+          echo "✅ **Release Complete!** 🎉" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** ${{ github.event.inputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "**GHCR:** \`ghcr.io/1devspace/local-llm:${{ github.event.inputs.version }}\`" >> $GITHUB_STEP_SUMMARY
