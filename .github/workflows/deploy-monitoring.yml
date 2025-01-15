@@ -76,3 +76,25 @@ jobs:
             -p ${{ github.event.inputs.cadvisor_port }}:8080 \
             gcr.io/cadvisor/cadvisor:latest
 
+      - name: Run Grafana container
+        run: |
+          docker rm -f grafana || true
+          docker run -d \
+            --name grafana \
+            --network monitor-net \
+            -p ${{ github.event.inputs.grafana_port }}:3000 \
+            -v grafana-data:/var/lib/grafana \
+            grafana/grafana
+
+      - name: Run node-exporter container
+        run: |
+          docker rm -f node-exporter || true
+          docker run -d \
+            --name node-exporter \
+            --network monitor-net \
+            -p ${{ github.event.inputs.node_exporter_port }}:9100 \
+            prom/node-exporter
+
+      - name: Print monitoring containers status
+        run: |
+          docker ps --filter "name=prometheus" --filter "name=cadvisor" --filter "name=grafana" --filter "name=node-exporter"
