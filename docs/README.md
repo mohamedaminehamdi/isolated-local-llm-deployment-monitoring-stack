@@ -67,3 +67,66 @@ Key configuration in `docusaurus.config.ts`:
 - **Navigation**: Navbar items, footer links
 - **Deployment**: GitHub Pages configuration
 
+## 📝 Content Management
+
+### Adding Documentation
+
+1. Create a new `.md` file in the `docs/` directory
+2. Add frontmatter with `sidebar_position` to control ordering:
+   ```yaml
+   ---
+   sidebar_position: 6
+   ---
+   ```
+3. The sidebar will automatically update based on the file structure
+
+### Adding Blog Posts
+
+1. Create a new `.md` file in the `blog/` directory
+2. Use the naming convention: `YYYY-MM-DD-title.md`
+3. Add frontmatter with metadata:
+   ```yaml
+   ---
+   slug: my-blog-post
+   title: My Blog Post Title
+   authors: [mohamed]
+   tags: [llm, docker, monitoring]
+   ---
+   ```
+
+### Supported Features
+
+- **Markdown**: Standard markdown syntax
+- **MDX**: React components in markdown
+- **Code Blocks**: Syntax highlighting for multiple languages
+- **Admonitions**: Tips, warnings, info boxes (:::tip, :::warning, etc.)
+- **Tabs**: Grouped content with tab interface
+- **Mermaid Diagrams**: Network diagrams and flowcharts
+
+## 🚀 Deployment
+
+### GitHub Pages (Automatic)
+
+The site automatically deploys to GitHub Pages when changes are pushed to the `main` branch, thanks to the GitHub Actions workflow in `.github/workflows/deploy-docs.yml`.
+
+**Deployment URL**: `https://1devspace.github.io/isolated-local-llm-deployment-monitoring-stack/`
+
+### Manual Deployment
+
+To deploy manually to GitHub Pages:
+
+```bash
+GIT_USER=<GITHUB_USERNAME> npm run deploy
+```
+
+This command builds the website and pushes to the `gh-pages` branch.
+
+### Other Hosting Platforms
+
+The built site in the `build/` directory can be deployed to any static hosting service:
+
+- **Netlify**: Connect GitHub repo and auto-deploy
+- **Vercel**: Import project and deploy
+- **AWS S3**: Upload build directory to S3 bucket
+- **Docker**: Serve with nginx or Apache
+
