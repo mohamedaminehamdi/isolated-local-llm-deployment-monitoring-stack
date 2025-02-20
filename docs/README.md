@@ -130,3 +130,101 @@ The built site in the `build/` directory can be deployed to any static hosting s
 - **AWS S3**: Upload build directory to S3 bucket
 - **Docker**: Serve with nginx or Apache
 
+## 🔧 Development Commands
+
+```bash
+# Install dependencies
+npm install
+
+# Start development server
+npm start
+
+# Build for production
+npm run build
+
+# Serve production build locally
+npm run serve
+
+# Clear cache (if needed)
+npm run clear
+
+# Type check (TypeScript)
+npm run typecheck
+
+# Deploy to GitHub Pages
+npm run deploy
+```
+
+## 🎯 SEO and Performance
+
+The site is optimized for:
+
+- **SEO**: Meta tags, structured data, sitemap
+- **Performance**: Code splitting, lazy loading, optimized images
+- **Accessibility**: Semantic HTML, keyboard navigation, screen reader support
+- **Mobile**: Responsive design, touch-friendly interface
+
+## 🛠️ Troubleshooting
+
+### Common Issues
+
+**Build fails with dependency errors:**
+```bash
+rm -rf node_modules package-lock.json
+npm install
+```
+
+**Local development server won't start:**
+```bash
+npm run clear
+npm start
+```
+
+**GitHub Pages deployment fails:**
+- Check repository settings → Pages → Source is set to "GitHub Actions"
+- Verify the workflow file has correct permissions
+- Check Actions tab for deployment logs
+
+### Getting Help
+
+- [Docusaurus Documentation](https://docusaurus.io/docs)
+- [GitHub Issues](https://github.com/1devspace/isolated-local-llm-deployment-monitoring-stack/issues)
+- [Docusaurus Discord](https://discord.gg/docusaurus)
+
+## 📊 Analytics and Monitoring
+
+To add analytics to the site, configure in `docusaurus.config.ts`:
+
+```typescript
+// Google Analytics
+gtag: {
+  trackingID: 'GA_TRACKING_ID',
+},
+
+// Google Tag Manager  
+googleTagManager: {
+  containerId: 'GTM_CONTAINER_ID',
+},
+```
+
+## 🤝 Contributing
+
+1. **Fork** the repository
+2. **Create** a feature branch: `git checkout -b feature/improve-docs`
+3. **Make** your changes in the `docs/` directory
+4. **Test** locally: `npm start`
+5. **Commit** your changes: `git commit -am 'Improve documentation'`
+6. **Push** to the branch: `git push origin feature/improve-docs`
+7. **Create** a Pull Request
+
+### Content Guidelines
+
+- Use clear, concise language
+- Include code examples where helpful
+- Add screenshots for UI-related content
+- Test all commands and procedures
+- Use consistent formatting and style
+
+---
+
+Built with ❤️ using [Docusaurus](https://docusaurus.io/)
