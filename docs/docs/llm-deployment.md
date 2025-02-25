@@ -68,3 +68,99 @@ docker exec -it ollama ollama pull llama3
 | **Mistral** | ~4.1GB | Fast responses | `ollama pull mistral` |
 | **Vicuna** | ~3.9GB | Instruction following | `ollama pull vicuna` |
 
+### Custom Models
+
+You can also use custom models or specific versions:
+
+```bash
+# Specific model versions
+docker exec -it ollama ollama pull llama3:8b
+docker exec -it ollama ollama pull llama3:70b  # Requires ~40GB RAM
+
+# List downloaded models
+docker exec -it ollama ollama list
+```
+
+## 🔹 Step 4: Deploy Open WebUI
+
+The web interface that provides a ChatGPT-like experience:
+
+```bash
+docker run -d \
+  --name open-webui \
+  --network ollama-net \
+  -p 8081:8080 \
+  -e OLLAMA_BASE_URL=http://ollama:11434 \
+  -v open-webui:/app/backend/data \
+  --restart always \
+  ghcr.io/open-webui/open-webui:main
+```
+
+### Configuration Details:
+
+| Parameter | Purpose |
+|-----------|---------|
+| `--network ollama-net` | Same network as Ollama for communication |
+| `-p 8081:8080` | Web interface accessible at localhost:8081 |
+| `-e OLLAMA_BASE_URL=...` | Tells WebUI how to reach Ollama |
+| `-v open-webui:/app/backend/data` | Persistent chat history and settings |
+| `--restart always` | Auto-restart if container stops |
+
+## 🎯 Access Your LLM
+
+1. **Open your browser**: Navigate to [http://localhost:8081](http://localhost:8081)
+2. **Create account**: Set up your first user account
+3. **Select model**: Choose from your downloaded models
+4. **Start chatting**: Begin your conversation with the LLM!
+
+## ⚙️ Advanced Configuration
+
+### Environment Variables
+
+Customize Open WebUI behavior:
+
+```bash
+docker run -d \
+  --name open-webui \
+  --network ollama-net \
+  -p 8081:8080 \
+  -e OLLAMA_BASE_URL=http://ollama:11434 \
+  -e WEBUI_NAME="My Local LLM" \
+  -e DEFAULT_MODELS="llama3,codellama" \
+  -v open-webui:/app/backend/data \
+  --restart always \
+  ghcr.io/open-webui/open-webui:main
+```
+
+### GPU Acceleration (NVIDIA)
+
+If you have an NVIDIA GPU, enable GPU acceleration for faster inference:
+
+```bash
+# Ensure NVIDIA Container Toolkit is installed
+# Then run Ollama with GPU support:
+
+docker run -d \
+  --name ollama \
+  --network ollama-net \
+  --gpus all \
+  -p 127.0.0.1:11444:11434 \
+  -v ollama-data:/root/.ollama \
+  ollama/ollama
+```
+
+### Resource Limits
+
+Prevent resource exhaustion by setting limits:
+
+```bash
+docker run -d \
+  --name ollama \
+  --network ollama-net \
+  --memory="8g" \
+  --cpus="4.0" \
+  -p 127.0.0.1:11444:11434 \
+  -v ollama-data:/root/.ollama \
+  ollama/ollama
+```
+
