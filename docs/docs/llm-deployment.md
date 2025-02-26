@@ -164,3 +164,63 @@ docker run -d \
   ollama/ollama
 ```
 
+## 🔧 Management Commands
+
+### Container Management
+
+```bash
+# Check container status
+docker ps
+
+# View logs
+docker logs ollama
+docker logs open-webui
+
+# Restart containers
+docker restart ollama open-webui
+
+# Stop everything
+docker stop ollama open-webui
+```
+
+### Model Management
+
+```bash
+# List available models online
+docker exec -it ollama ollama list
+
+# Remove a model
+docker exec -it ollama ollama rm llama3
+
+# Update a model
+docker exec -it ollama ollama pull llama3
+```
+
+### Data Backup
+
+```bash
+# Backup model data
+docker run --rm -v ollama-data:/data -v $(pwd):/backup alpine tar czf /backup/ollama-backup.tar.gz -C /data .
+
+# Backup chat history
+docker run --rm -v open-webui:/data -v $(pwd):/backup alpine tar czf /backup/webui-backup.tar.gz -C /data .
+```
+
+## 🚨 Troubleshooting
+
+### Common Issues
+
+**Ollama won't start:**
+```bash
+# Check if port is in use
+lsof -i :11444
+
+# Check Docker logs
+docker logs ollama
+```
+
+**WebUI can't connect to Ollama:**
+```bash
+# Verify network connectivity
+docker exec open-webui ping ollama
+
