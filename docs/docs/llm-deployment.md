@@ -224,3 +224,35 @@ docker logs ollama
 # Verify network connectivity
 docker exec open-webui ping ollama
 
+# Check environment variables
+docker exec open-webui env | grep OLLAMA
+```
+
+**Model download fails:**
+```bash
+# Check available space
+docker system df
+
+# Try pulling manually
+docker exec -it ollama ollama pull llama3 --verbose
+```
+
+### Performance Issues
+
+**Slow response times:**
+- Ensure adequate RAM (8GB+ for 7B models)
+- Consider smaller models (llama3:7b vs llama3:70b)
+- Enable GPU acceleration if available
+
+**High memory usage:**
+- Set Docker memory limits
+- Use smaller models
+- Clear unused models regularly
+
+---
+
+:::tip Pro Tip
+Models are cached in the `ollama-data` volume. Once downloaded, they persist across container restarts and don't need to be downloaded again!
+:::
+
+Next: [Set up Monitoring →](./monitoring)
