@@ -101,3 +101,106 @@ docker run -d \
   gcr.io/cadvisor/cadvisor:latest
 ```
 
+**Key Mount Points:**
+- `/:/rootfs:ro`: Read-only access to host filesystem
+- `/var/run:/var/run:ro`: Docker socket access
+- `/sys:/sys:ro`: System information
+- `/var/lib/docker/:/var/lib/docker:ro`: Docker data directory
+
+## 🔹 Step 4: Deploy Node Exporter
+
+Collect host-level system metrics:
+
+```bash
+docker run -d \
+  --name=node-exporter \
+  --network monitor-net \
+  --pid="host" \
+  -p 9100:9100 \
+  --restart unless-stopped \
+  prom/node-exporter \
+  --path.rootfs=/host \
+  --collector.filesystem.ignored-mount-points='^/(sys|proc|dev|host|etc|rootfs/var/lib/docker/containers|rootfs/var/lib/docker/overlay2|rootfs/run/docker/netns|rootfs/var/lib/docker/aufs)($$|/)'
+```
+
+**Configuration Details:**
+- `--pid="host"`: Use host's process namespace
+- `--path.rootfs=/host`: Root filesystem path
+- `--collector.filesystem.ignored-mount-points`: Ignore Docker internal mounts
+
+## 🔹 Step 5: Deploy Grafana
+
+Create beautiful dashboards for your metrics:
+
+```bash
+docker run -d \
+  --name=grafana \
+  --network monitor-net \
+  -p 4001:3000 \
+  -v grafana-data:/var/lib/grafana \
+  -e GF_SECURITY_ADMIN_PASSWORD=admin \
+  --restart unless-stopped \
+  grafana/grafana
+```
+
+## 🎨 Configure Grafana Dashboards
+
+### 1. Access Grafana
+
+1. Open [http://localhost:4001](http://localhost:4001)
+2. Login with `admin` / `admin`
+3. Change the default password when prompted
+
+### 2. Add Prometheus Data Source
+
+1. Go to **Configuration** → **Data Sources**
+2. Click **Add data source**
+3. Select **Prometheus**
+4. Set URL: `http://prometheus:9090`
+5. Click **Save & Test**
+
+### 3. Import Pre-built Dashboards
+
+Import these popular dashboard IDs:
+
+#### Node Exporter Dashboard
+- **Dashboard ID**: `1860`
+- **Name**: "Node Exporter Full"
+- **Provides**: CPU, Memory, Disk, Network metrics
+
+#### Docker Container Dashboard
+- **Dashboard ID**: `193`
+- **Name**: "Docker Monitoring"
+- **Provides**: Container resource usage
+
+#### Custom LLM Dashboard
+Create a custom dashboard for LLM-specific metrics:
+
+```json title="LLM Dashboard Panels"
+{
+  "dashboard": {
+    "title": "LLM Stack Monitoring",
+    "panels": [
+      {
+        "title": "Ollama Container CPU",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(container_cpu_usage_seconds_total{name=\"ollama\"}[5m]) * 100"
+          }
+        ]
+      },
+      {
+        "title": "Ollama Container Memory",
+        "type": "graph", 
+        "targets": [
+          {
+            "expr": "container_memory_usage_bytes{name=\"ollama\"} / 1024 / 1024 / 1024"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
