@@ -204,3 +204,71 @@ Create a custom dashboard for LLM-specific metrics:
 }
 ```
 
+## 📊 Key Metrics to Monitor
+
+### System Metrics
+- **CPU Usage**: `100 - (avg(irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)`
+- **Memory Usage**: `(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100`
+- **Disk Usage**: `100 - ((node_filesystem_avail_bytes{mountpoint="/"} * 100) / node_filesystem_size_bytes{mountpoint="/"})`
+
+### Container Metrics
+- **Ollama CPU**: `rate(container_cpu_usage_seconds_total{name="ollama"}[5m]) * 100`
+- **Ollama Memory**: `container_memory_usage_bytes{name="ollama"}`
+- **WebUI Requests**: `rate(container_network_receive_bytes_total{name="open-webui"}[5m])`
+
+### Custom Alerts
+
+Set up alerts for critical conditions:
+
+```yaml title="prometheus-alerts.yml"
+groups:
+  - name: llm-stack-alerts
+    rules:
+      - alert: HighCPUUsage
+        expr: (100 - (avg(irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
+          
+      - alert: LowMemory
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low memory available"
+          
+      - alert: OllamaDown
+        expr: up{job="ollama"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Ollama service is down"
+```
+
+## 🔧 Monitoring Commands
+
+### Check Services Status
+
+```bash
+# Check all monitoring containers
+docker ps --filter "network=monitor-net"
+
+# View service logs
+docker logs prometheus
+docker logs grafana
+docker logs cadvisor
+docker logs node-exporter
+```
+
+### Prometheus Queries
+
+Test these queries in Prometheus UI ([localhost:9090](http://localhost:9090)):
+
+```promql
+# CPU usage by container
+rate(container_cpu_usage_seconds_total[5m]) * 100
+
