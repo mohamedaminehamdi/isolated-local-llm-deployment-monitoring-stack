@@ -157,3 +157,116 @@ sudo chown -R llm-user:llm-user /var/lib/docker/volumes/ollama-data
 
 ### Prerequisites for Offline Installation
 
+1. **Download Docker images** on internet-connected machine:
+```bash
+# Pull all required images
+docker pull ollama/ollama:latest
+docker pull ghcr.io/open-webui/open-webui:main
+docker pull prom/prometheus:latest
+docker pull grafana/grafana:latest
+docker pull gcr.io/cadvisor/cadvisor:latest
+docker pull prom/node-exporter:latest
+
+# Save images to files
+docker save -o ollama.tar ollama/ollama:latest
+docker save -o webui.tar ghcr.io/open-webui/open-webui:main
+docker save -o prometheus.tar prom/prometheus:latest
+docker save -o grafana.tar grafana/grafana:latest
+docker save -o cadvisor.tar gcr.io/cadvisor/cadvisor:latest
+docker save -o node-exporter.tar prom/node-exporter:latest
+```
+
+2. **Transfer to air-gapped system** via secure media
+
+3. **Load images** on air-gapped system:
+```bash
+# Load all images
+docker load -i ollama.tar
+docker load -i webui.tar
+docker load -i prometheus.tar
+docker load -i grafana.tar
+docker load -i cadvisor.tar
+docker load -i node-exporter.tar
+```
+
+### Pre-download Models
+
+Download models on internet-connected system:
+
+```bash
+# Run Ollama temporarily
+docker run -d --name ollama-temp -v ollama-models:/root/.ollama ollama/ollama
+
+# Download models
+docker exec ollama-temp ollama pull llama3
+docker exec ollama-temp ollama pull codellama
+docker exec ollama-temp ollama pull mistral
+
+# Stop and backup model data
+docker stop ollama-temp
+docker run --rm -v ollama-models:/data -v $(pwd):/backup alpine tar czf /backup/models.tar.gz -C /data .
+
+# Transfer models.tar.gz to air-gapped system
+```
+
+Restore on air-gapped system:
+```bash
+# Create volume and restore models
+docker volume create ollama-data
+docker run --rm -v ollama-data:/data -v $(pwd):/backup alpine tar xzf /backup/models.tar.gz -C /data
+```
+
+## 🔍 Security Monitoring
+
+### Log Analysis
+
+Monitor security-relevant events:
+
+```bash
+# Container security events
+docker logs ollama 2>&1 | grep -i "error\|fail\|unauthorized"
+
+# System security logs
+sudo tail -f /var/log/syslog | grep -i docker
+
+# Network connection monitoring
+sudo netstat -tulnp | grep -E "(11444|8081|9090|4001)"
+```
+
+### Prometheus Security Metrics
+
+Add security monitoring queries:
+
+```promql
+# Failed authentication attempts (if auth enabled)
+increase(http_requests_total{code="401"}[5m])
+
+# Unusual network activity
+rate(container_network_transmit_bytes_total[5m]) > 1000000
+
+# Container restarts (potential security issues)
+increase(container_start_time_seconds[5m]) > 0
+```
+
+### Grafana Security Dashboard
+
+Create alerts for security events:
+
+```json
+{
+  "alert": {
+    "name": "Unauthorized Access Attempt",
+    "conditions": [
+      {
+        "query": {
+          "expr": "increase(http_requests_total{code=\"401\"}[5m]) > 5"
+        }
+      }
+    ],
+    "executionErrorState": "alerting",
+    "noDataState": "no_data",
+    "for": "1m"
+  }
+}
+```
+
