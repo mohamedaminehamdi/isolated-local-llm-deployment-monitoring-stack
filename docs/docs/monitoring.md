@@ -101,3 +101,262 @@ docker run -d \
   gcr.io/cadvisor/cadvisor:latest
 ```
 
+**Key Mount Points:**
+- `/:/rootfs:ro`: Read-only access to host filesystem
+- `/var/run:/var/run:ro`: Docker socket access
+- `/sys:/sys:ro`: System information
+- `/var/lib/docker/:/var/lib/docker:ro`: Docker data directory
+
+## 🔹 Step 4: Deploy Node Exporter
+
+Collect host-level system metrics:
+
+```bash
+docker run -d \
+  --name=node-exporter \
+  --network monitor-net \
+  --pid="host" \
+  -p 9100:9100 \
+  --restart unless-stopped \
+  prom/node-exporter \
+  --path.rootfs=/host \
+  --collector.filesystem.ignored-mount-points='^/(sys|proc|dev|host|etc|rootfs/var/lib/docker/containers|rootfs/var/lib/docker/overlay2|rootfs/run/docker/netns|rootfs/var/lib/docker/aufs)($$|/)'
+```
+
+**Configuration Details:**
+- `--pid="host"`: Use host's process namespace
+- `--path.rootfs=/host`: Root filesystem path
+- `--collector.filesystem.ignored-mount-points`: Ignore Docker internal mounts
+
+## 🔹 Step 5: Deploy Grafana
+
+Create beautiful dashboards for your metrics:
+
+```bash
+docker run -d \
+  --name=grafana \
+  --network monitor-net \
+  -p 4001:3000 \
+  -v grafana-data:/var/lib/grafana \
+  -e GF_SECURITY_ADMIN_PASSWORD=admin \
+  --restart unless-stopped \
+  grafana/grafana
+```
+
+## 🎨 Configure Grafana Dashboards
+
+### 1. Access Grafana
+
+1. Open [http://localhost:4001](http://localhost:4001)
+2. Login with `admin` / `admin`
+3. Change the default password when prompted
+
+### 2. Add Prometheus Data Source
+
+1. Go to **Configuration** → **Data Sources**
+2. Click **Add data source**
+3. Select **Prometheus**
+4. Set URL: `http://prometheus:9090`
+5. Click **Save & Test**
+
+### 3. Import Pre-built Dashboards
+
+Import these popular dashboard IDs:
+
+#### Node Exporter Dashboard
+- **Dashboard ID**: `1860`
+- **Name**: "Node Exporter Full"
+- **Provides**: CPU, Memory, Disk, Network metrics
+
+#### Docker Container Dashboard
+- **Dashboard ID**: `193`
+- **Name**: "Docker Monitoring"
+- **Provides**: Container resource usage
+
+#### Custom LLM Dashboard
+Create a custom dashboard for LLM-specific metrics:
+
+```json title="LLM Dashboard Panels"
+{
+  "dashboard": {
+    "title": "LLM Stack Monitoring",
+    "panels": [
+      {
+        "title": "Ollama Container CPU",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(container_cpu_usage_seconds_total{name=\"ollama\"}[5m]) * 100"
+          }
+        ]
+      },
+      {
+        "title": "Ollama Container Memory",
+        "type": "graph", 
+        "targets": [
+          {
+            "expr": "container_memory_usage_bytes{name=\"ollama\"} / 1024 / 1024 / 1024"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+## 📊 Key Metrics to Monitor
+
+### System Metrics
+- **CPU Usage**: `100 - (avg(irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)`
+- **Memory Usage**: `(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100`
+- **Disk Usage**: `100 - ((node_filesystem_avail_bytes{mountpoint="/"} * 100) / node_filesystem_size_bytes{mountpoint="/"})`
+
+### Container Metrics
+- **Ollama CPU**: `rate(container_cpu_usage_seconds_total{name="ollama"}[5m]) * 100`
+- **Ollama Memory**: `container_memory_usage_bytes{name="ollama"}`
+- **WebUI Requests**: `rate(container_network_receive_bytes_total{name="open-webui"}[5m])`
+
+### Custom Alerts
+
+Set up alerts for critical conditions:
+
+```yaml title="prometheus-alerts.yml"
+groups:
+  - name: llm-stack-alerts
+    rules:
+      - alert: HighCPUUsage
+        expr: (100 - (avg(irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
+          
+      - alert: LowMemory
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low memory available"
+          
+      - alert: OllamaDown
+        expr: up{job="ollama"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Ollama service is down"
+```
+
+## 🔧 Monitoring Commands
+
+### Check Services Status
+
+```bash
+# Check all monitoring containers
+docker ps --filter "network=monitor-net"
+
+# View service logs
+docker logs prometheus
+docker logs grafana
+docker logs cadvisor
+docker logs node-exporter
+```
+
+### Prometheus Queries
+
+Test these queries in Prometheus UI ([localhost:9090](http://localhost:9090)):
+
+```promql
+# CPU usage by container
+rate(container_cpu_usage_seconds_total[5m]) * 100
+
+# Memory usage by container
+container_memory_usage_bytes / 1024 / 1024
+
+# Network I/O by container
+rate(container_network_receive_bytes_total[5m])
+```
+
+### Backup Monitoring Data
+
+```bash
+# Backup Prometheus data
+docker run --rm -v prometheus-data:/data -v $(pwd):/backup alpine tar czf /backup/prometheus-backup.tar.gz -C /data .
+
+# Backup Grafana data
+docker run --rm -v grafana-data:/data -v $(pwd):/backup alpine tar czf /backup/grafana-backup.tar.gz -C /data .
+```
+
+## 🔗 Connect Monitoring to LLM Stack
+
+To monitor the LLM containers from the monitoring stack:
+
+```bash
+# Connect monitoring network to LLM containers
+docker network connect monitor-net ollama
+docker network connect monitor-net open-webui
+```
+
+This allows Prometheus to scrape metrics from your LLM services.
+
+## 🚨 Troubleshooting
+
+### Common Issues
+
+**Prometheus can't scrape targets:**
+```bash
+# Check network connectivity
+docker exec prometheus ping cadvisor
+docker exec prometheus ping node-exporter
+
+# Verify config file
+docker exec prometheus cat /etc/prometheus/prometheus.yml
+```
+
+**Grafana dashboards not loading:**
+```bash
+# Check data source connection
+# Go to Grafana → Data Sources → Test connection
+
+# Restart Grafana
+docker restart grafana
+```
+
+**cAdvisor permission errors:**
+```bash
+# Ensure proper volume mounts
+docker inspect cadvisor | grep -A 10 "Mounts"
+
+# Check if running on supported system
+uname -a
+```
+
+### Performance Optimization
+
+**Reduce metrics retention:**
+```bash
+# Restart Prometheus with shorter retention
+docker run -d \
+  --name prometheus \
+  --network monitor-net \
+  -p 9090:9090 \
+  -v prometheus-data:/prometheus \
+  -v $(pwd)/prometheus.yml:/etc/prometheus/prometheus.yml \
+  prom/prometheus \
+  --storage.tsdb.retention.time=7d
+```
+
+**Optimize scrape intervals:**
+- Increase `scrape_interval` to 30s or 60s for less critical metrics
+- Use different intervals for different job types
+- Disable unnecessary collectors in Node Exporter
+
+---
+
+:::tip Dashboard Tip
+Start with the pre-built dashboards (ID 1860 for Node Exporter) and customize them based on your specific monitoring needs. This gives you a solid foundation to build upon!
+:::
+
+Next: [Security & Isolation →](./security)
