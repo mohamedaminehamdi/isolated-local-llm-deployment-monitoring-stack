@@ -270,3 +270,153 @@ Create alerts for security events:
 }
 ```
 
+## 🚨 Security Best Practices
+
+### Container Security
+
+```bash
+# 1. Use specific image tags (not 'latest')
+docker run -d ollama/ollama:v0.1.32
+
+# 2. Limit container resources
+docker run -d \
+  --memory="4g" \
+  --cpus="2.0" \
+  --pids-limit=100 \
+  ollama/ollama
+
+# 3. Run with read-only root filesystem where possible
+docker run -d \
+  --read-only \
+  --tmpfs /tmp \
+  --tmpfs /var/run \
+  your-image
+
+# 4. Drop unnecessary capabilities
+docker run -d \
+  --cap-drop=ALL \
+  --cap-add=CHOWN \
+  --cap-add=SETUID \
+  --cap-add=SETGID \
+  your-image
+```
+
+### Host Security
+
+```bash
+# 1. Keep Docker updated
+sudo apt update && sudo apt upgrade docker.io
+
+# 2. Configure Docker daemon security
+sudo vim /etc/docker/daemon.json
+```
+
+```json title="/etc/docker/daemon.json"
+{
+  "live-restore": true,
+  "userland-proxy": false,
+  "no-new-privileges": true,
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
+}
+```
+
+### Data Security
+
+```bash
+# 1. Encrypt Docker volumes (Linux with LUKS)
+sudo cryptsetup luksFormat /dev/sdb1
+sudo cryptsetup luksOpen /dev/sdb1 docker-encrypted
+sudo mkfs.ext4 /dev/mapper/docker-encrypted
+sudo mount /dev/mapper/docker-encrypted /var/lib/docker
+
+# 2. Backup encryption
+tar czf - /var/lib/docker/volumes/ollama-data | gpg --symmetric --cipher-algo AES256 > ollama-backup.tar.gz.gpg
+
+# 3. Secure file permissions
+sudo chmod 700 /var/lib/docker/volumes/ollama-data
+sudo chown root:root /var/lib/docker/volumes/ollama-data
+```
+
+## 🔬 Security Verification
+
+### Network Security Audit
+
+```bash
+#!/bin/bash
+# security-audit.sh
+
+echo "=== Docker Network Security Audit ==="
+
+# Check port bindings
+echo "1. Checking port bindings..."
+netstat -tlnp | grep -E "(11444|8081|9090|4001)" | while read line; do
+    if echo "$line" | grep -q "127.0.0.1"; then
+        echo "✅ $line (localhost only)"
+    else
+        echo "❌ $line (external access possible!)"
+    fi
+done
+
+# Check network isolation
+echo -e "\n2. Checking network isolation..."
+docker network ls | grep -E "(ollama-net|monitor-net)"
+
+# Check container security
+echo -e "\n3. Checking container security..."
+docker ps --format "table {{.Names}}\t{{.Ports}}" | grep -E "(ollama|webui|prometheus|grafana)"
+
+# Check for privileged containers
+echo -e "\n4. Checking for privileged containers..."
+docker ps --filter "label=privileged=true" --format "{{.Names}}" | while read container; do
+    if [ -n "$container" ]; then
+        echo "⚠️  Privileged container found: $container"
+    fi
+done
+
+echo -e "\n=== Audit Complete ==="
+```
+
+### Run Security Audit
+
+```bash
+chmod +x security-audit.sh
+./security-audit.sh
+```
+
+## 📋 Security Checklist
+
+### Pre-deployment
+
+- [ ] **Network isolation**: Created separate Docker networks
+- [ ] **Port binding**: All services bound to localhost only
+- [ ] **Image verification**: Using official images from trusted sources
+- [ ] **Resource limits**: Set memory and CPU limits for containers
+- [ ] **User permissions**: Running containers with non-root users where possible
+
+### Post-deployment
+
+- [ ] **Access testing**: Verified external access is blocked
+- [ ] **Authentication**: Changed default passwords
+- [ ] **Monitoring**: Set up security monitoring and alerts
+- [ ] **Backups**: Implemented secure backup procedures
+- [ ] **Updates**: Planned for regular security updates
+
+### Air-gapped Environments
+
+- [ ] **Image preparation**: Pre-downloaded all required images
+- [ ] **Model preparation**: Pre-downloaded required models
+- [ ] **Dependency isolation**: Verified no internet dependencies
+- [ ] **Transfer security**: Used secure methods for data transfer
+- [ ] **Verification**: Confirmed functionality without internet access
+
+---
+
+:::warning Security Notice
+While this stack provides strong isolation and security features, always conduct your own security assessment based on your specific requirements and threat model. Consider additional security measures for highly sensitive environments.
+:::
+
+Next: [Troubleshooting →](./troubleshooting)
