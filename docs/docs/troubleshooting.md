@@ -140,3 +140,209 @@ docker exec ollama rm -rf /root/.ollama/models/llama3
 docker exec ollama ollama pull llama3
 ```
 
+#### **Issue**: Ollama API not responding
+
+**Symptoms:**
+```bash
+curl http://localhost:11444/api/version
+# curl: (7) Failed to connect to localhost port 11444
+```
+
+**Solutions:**
+
+1. **Check container status:**
+```bash
+docker ps | grep ollama
+docker logs ollama --tail 50
+```
+
+2. **Verify network configuration:**
+```bash
+docker inspect ollama | grep -A 10 "NetworkSettings"
+```
+
+3. **Test internal API:**
+```bash
+docker exec ollama curl http://localhost:11434/api/version
+```
+
+4. **Restart with debug logging:**
+```bash
+docker stop ollama
+docker run -d --name ollama --network ollama-net -p 127.0.0.1:11444:11434 -v ollama-data:/root/.ollama -e OLLAMA_DEBUG=1 ollama/ollama
+```
+
+### Open WebUI Problems
+
+#### **Issue**: WebUI can't connect to Ollama
+
+**Symptoms:**
+- WebUI loads but no models available
+- "Connection error" in WebUI
+- Models list is empty
+
+**Solutions:**
+
+1. **Check network connectivity:**
+```bash
+docker exec open-webui ping ollama
+docker exec open-webui curl http://ollama:11434/api/version
+```
+
+2. **Verify environment variables:**
+```bash
+docker exec open-webui env | grep OLLAMA
+# Should show: OLLAMA_BASE_URL=http://ollama:11434
+```
+
+3. **Check both containers are on same network:**
+```bash
+docker inspect ollama | grep ollama-net
+docker inspect open-webui | grep ollama-net
+```
+
+4. **Recreate WebUI with correct settings:**
+```bash
+docker stop open-webui && docker rm open-webui
+docker run -d \
+  --name open-webui \
+  --network ollama-net \
+  -p 8081:8080 \
+  -e OLLAMA_BASE_URL=http://ollama:11434 \
+  -v open-webui:/app/backend/data \
+  --restart always \
+  ghcr.io/open-webui/open-webui:main
+```
+
+#### **Issue**: WebUI performance is slow
+
+**Solutions:**
+
+1. **Check system resources:**
+```bash
+docker stats ollama open-webui
+```
+
+2. **Increase memory limits:**
+```bash
+docker update --memory=4g ollama
+docker update --memory=2g open-webui
+```
+
+3. **Use smaller models:**
+```bash
+docker exec ollama ollama pull llama3:7b  # Instead of 70b
+```
+
+## 📊 Monitoring Stack Issues
+
+### Prometheus Problems
+
+#### **Issue**: Prometheus can't scrape targets
+
+**Symptoms:**
+- Targets show as "DOWN" in Prometheus UI
+- No metrics data in Grafana
+
+**Solutions:**
+
+1. **Check network connectivity:**
+```bash
+docker exec prometheus ping cadvisor
+docker exec prometheus ping node-exporter
+```
+
+2. **Verify configuration:**
+```bash
+docker exec prometheus cat /etc/prometheus/prometheus.yml
+```
+
+3. **Check target endpoints:**
+```bash
+curl http://localhost:8082/metrics  # cAdvisor
+curl http://localhost:9100/metrics  # Node Exporter
+```
+
+4. **Fix network connections:**
+```bash
+# Connect monitoring containers to monitor-net
+docker network connect monitor-net prometheus
+docker network connect monitor-net cadvisor
+docker network connect monitor-net node-exporter
+```
+
+#### **Issue**: Prometheus data not persisting
+
+**Solutions:**
+
+1. **Check volume mount:**
+```bash
+docker inspect prometheus | grep -A 5 "Mounts"
+```
+
+2. **Fix permissions:**
+```bash
+docker exec prometheus ls -la /prometheus
+sudo chown -R 65534:65534 /var/lib/docker/volumes/prometheus-data
+```
+
+### Grafana Problems
+
+#### **Issue**: Can't login to Grafana
+
+**Solutions:**
+
+1. **Use default credentials:**
+   - Username: `admin`
+   - Password: `admin`
+
+2. **Reset admin password:**
+```bash
+docker exec grafana grafana-cli admin reset-admin-password newpassword
+```
+
+3. **Check container logs:**
+```bash
+docker logs grafana --tail 50
+```
+
+#### **Issue**: Dashboards show no data
+
+**Solutions:**
+
+1. **Verify data source:**
+   - Go to Configuration → Data Sources
+   - Test Prometheus connection: `http://prometheus:9090`
+
+2. **Check Prometheus connectivity:**
+```bash
+docker exec grafana curl http://prometheus:9090/api/v1/label/__name__/values
+```
+
+3. **Import dashboard correctly:**
+   - Use dashboard ID: `1860` for Node Exporter
+   - Select Prometheus data source during import
+
+## 🖥️ System Issues
+
+### Docker Problems
+
+#### **Issue**: Docker out of disk space
+
+**Solutions:**
+
+1. **Check disk usage:**
+```bash
+docker system df
+df -h /var/lib/docker
+```
+
+2. **Clean up Docker:**
+```bash
+# Remove unused containers, networks, images
+docker system prune -a -f
+
+# Remove unused volumes (CAREFUL!)
+docker volume prune -f
+```
+
