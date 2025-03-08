@@ -346,3 +346,144 @@ docker system prune -a -f
 docker volume prune -f
 ```
 
+3. **Move Docker root directory:**
+```bash
+sudo systemctl stop docker
+sudo mv /var/lib/docker /new/path/docker
+sudo ln -s /new/path/docker /var/lib/docker
+sudo systemctl start docker
+```
+
+#### **Issue**: Permission denied errors
+
+**Solutions:**
+
+1. **Add user to docker group:**
+```bash
+sudo usermod -aG docker $USER
+newgrp docker
+```
+
+2. **Fix volume permissions:**
+```bash
+sudo chown -R $USER:$USER /var/lib/docker/volumes/
+```
+
+### Performance Issues
+
+#### **Issue**: High CPU/Memory usage
+
+**Solutions:**
+
+1. **Monitor resource usage:**
+```bash
+docker stats
+htop
+```
+
+2. **Set resource limits:**
+```bash
+docker update --memory=4g --cpus=2 ollama
+```
+
+3. **Use smaller models:**
+```bash
+# Instead of llama3:70b, use:
+docker exec ollama ollama pull llama3:7b
+docker exec ollama ollama pull tinyllama  # Very small model
+```
+
+4. **Optimize Docker:**
+```bash
+# Limit container logs
+docker run -d --log-opt max-size=10m --log-opt max-file=3 your-image
+```
+
+#### **Issue**: Network connectivity slow
+
+**Solutions:**
+
+1. **Check DNS resolution:**
+```bash
+docker exec ollama nslookup ollama.ai
+```
+
+2. **Use local DNS:**
+```bash
+# Add to /etc/docker/daemon.json
+{
+  "dns": ["8.8.8.8", "1.1.1.1"]
+}
+```
+
+## 🔧 Recovery Procedures
+
+### Complete Stack Reset
+
+If everything is broken, start fresh:
+
+```bash
+#!/bin/bash
+# reset-stack.sh
+
+echo "⚠️  This will remove all containers and data!"
+read -p "Continue? (y/N): " -n 1 -r
+echo
+if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+    exit 1
+fi
+
+# Stop all containers
+docker stop ollama open-webui prometheus grafana cadvisor node-exporter
+
+# Remove containers
+docker rm ollama open-webui prometheus grafana cadvisor node-exporter
+
+# Remove networks
+docker network rm ollama-net monitor-net
+
+# Remove volumes (optional - this deletes all data!)
+read -p "Delete all data volumes? (y/N): " -n 1 -r
+echo
+if [[ $REPLY =~ ^[Yy]$ ]]; then
+    docker volume rm ollama-data open-webui prometheus-data grafana-data
+fi
+
+echo "✅ Stack reset complete. Re-run deployment commands."
+```
+
+### Backup and Restore
+
+**Create backup:**
+```bash
+#!/bin/bash
+# backup-stack.sh
+
+mkdir -p backup/$(date +%Y%m%d_%H%M%S)
+cd backup/$(date +%Y%m%d_%H%M%S)
+
+# Export volumes
+docker run --rm -v ollama-data:/data -v $(pwd):/backup alpine tar czf /backup/ollama-data.tar.gz -C /data .
+docker run --rm -v open-webui:/data -v $(pwd):/backup alpine tar czf /backup/open-webui.tar.gz -C /data .
+docker run --rm -v prometheus-data:/data -v $(pwd):/backup alpine tar czf /backup/prometheus-data.tar.gz -C /data .
+docker run --rm -v grafana-data:/data -v $(pwd):/backup alpine tar czf /backup/grafana-data.tar.gz -C /data .
+
+# Export configurations
+docker exec prometheus cat /etc/prometheus/prometheus.yml > prometheus.yml
+cp ../prometheus.yml .
+
+echo "✅ Backup complete in backup/$(date +%Y%m%d_%H%M%S)/"
+```
+
+**Restore backup:**
+```bash
+#!/bin/bash
+# restore-stack.sh
+
+BACKUP_DIR=${1:-"backup/latest"}
+
+if [ ! -d "$BACKUP_DIR" ]; then
+    echo "❌ Backup directory not found: $BACKUP_DIR"
+    exit 1
+fi
+
