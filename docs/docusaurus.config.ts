@@ -36,3 +36,129 @@ const config: Config = {
     locales: ['en'],
   },
 
+  presets: [
+    [
+      'classic',
+      {
+        docs: {
+          sidebarPath: './sidebars.ts',
+          // Please change this to your repo.
+          // Remove this to remove the "edit this page" links.
+          editUrl:
+            'https://github.com/1devspace/isolated-local-llm-deployment-monitoring-stack/tree/main/docs/',
+        },
+        blog: {
+          showReadingTime: true,
+          feedOptions: {
+            type: ['rss', 'atom'],
+            xslt: true,
+          },
+          // Please change this to your repo.
+          // Remove this to remove the "edit this page" links.
+          editUrl:
+            'https://github.com/1de/isolated-local-llm-deployment-monitoring-stack/tree/main/docs/',
+          // Useful options to enforce blogging best practices
+          onInlineTags: 'warn',
+          onInlineAuthors: 'warn',
+          onUntruncatedBlogPosts: 'warn',
+        },
+        theme: {
+          customCss: './src/css/custom.css',
+        },
+      } satisfies Preset.Options,
+    ],
+  ],
+
+  themeConfig: {
+    // Replace with your project's social card
+    image: 'img/docusaurus-social-card.jpg',
+    navbar: {
+      title: '🧠 LLM Stack',
+      logo: {
+        alt: 'LLM Stack Logo',
+        src: 'img/logo.svg',
+      },
+      items: [
+        {
+          type: 'docSidebar',
+          sidebarId: 'tutorialSidebar',
+          position: 'left',
+          label: 'Documentation',
+        },
+        {to: '/blog', label: 'Blog', position: 'left'},
+        {
+          href: 'https://github.com/1de/isolated-local-llm-deployment-monitoring-stack',
+          label: 'GitHub',
+          position: 'right',
+        },
+      ],
+    },
+    footer: {
+      style: 'dark',
+      links: [
+        {
+          title: 'Documentation',
+          items: [
+            {
+              label: 'Getting Started',
+              to: '/docs/intro',
+            },
+            {
+              label: 'LLM Deployment',
+              to: '/docs/llm-deployment',
+            },
+            {
+              label: 'Monitoring Stack',
+              to: '/docs/monitoring',
+            },
+          ],
+        },
+        {
+          title: 'Project',
+          items: [
+            {
+              label: 'GitHub',
+              href: 'https://github.com/1de/isolated-local-llm-deployment-monitoring-stack',
+            },
+            {
+              label: 'Issues',
+              href: 'https://github.com/1de/isolated-local-llm-deployment-monitoring-stack/issues',
+            },
+            {
+              label: 'Contributing',
+              href: 'https://github.com/1de/isolated-local-llm-deployment-monitoring-stack/blob/main/CONTRIBUTING.md',
+            },
+          ],
+        },
+        {
+          title: 'Stack Components',
+          items: [
+            {
+              label: 'Ollama',
+              href: 'https://ollama.ai/',
+            },
+            {
+              label: 'Open WebUI',
+              href: 'https://github.com/open-webui/open-webui',
+            },
+            {
+              label: 'Prometheus',
+              href: 'https://prometheus.io/',
+            },
+            {
+              label: 'Grafana',
+              href: 'https://grafana.com/',
+            },
+          ],
+        },
+      ],
+      copyright: `Copyright © ${new Date().getFullYear()} Isolated Local LLM Stack. Built with Docusaurus.`,
+    },
+    prism: {
+      theme: prismThemes.github,
+      darkTheme: prismThemes.dracula,
+    },
+  } satisfies Preset.ThemeConfig,
+};
+
+export default config;
