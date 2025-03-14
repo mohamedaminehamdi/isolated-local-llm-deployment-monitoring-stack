@@ -487,3 +487,71 @@ if [ ! -d "$BACKUP_DIR" ]; then
     exit 1
 fi
 
+cd "$BACKUP_DIR"
+
+# Restore volumes
+docker volume create ollama-data
+docker volume create open-webui
+docker volume create prometheus-data
+docker volume create grafana-data
+
+docker run --rm -v ollama-data:/data -v $(pwd):/backup alpine tar xzf /backup/ollama-data.tar.gz -C /data
+docker run --rm -v open-webui:/data -v $(pwd):/backup alpine tar xzf /backup/open-webui.tar.gz -C /data
+docker run --rm -v prometheus-data:/data -v $(pwd):/backup alpine tar xzf /backup/prometheus-data.tar.gz -C /data
+docker run --rm -v grafana-data:/data -v $(pwd):/backup alpine tar xzf /backup/grafana-data.tar.gz -C /data
+
+echo "✅ Restore complete. Start your containers."
+```
+
+## 📞 Getting Help
+
+### Log Collection
+
+Collect logs for troubleshooting:
+
+```bash
+#!/bin/bash
+# collect-logs.sh
+
+mkdir -p troubleshooting-$(date +%Y%m%d_%H%M%S)
+cd troubleshooting-$(date +%Y%m%d_%H%M%S)
+
+# System info
+uname -a > system-info.txt
+docker version > docker-version.txt
+docker info > docker-info.txt
+
+# Container logs
+for container in ollama open-webui prometheus grafana cadvisor node-exporter; do
+    if docker ps -a | grep -q "$container"; then
+        docker logs "$container" > "${container}-logs.txt" 2>&1
+        docker inspect "$container" > "${container}-inspect.json"
+    fi
+done
+
+# Network info
+docker network ls > networks.txt
+netstat -tlnp > ports.txt
+
+echo "✅ Logs collected in troubleshooting-$(date +%Y%m%d_%H%M%S)/"
+```
+
+### Community Support
+
+- **GitHub Issues**: [Report bugs and request features](https://github.com/1devspace/isolated-local-llm-deployment-monitoring-stack/issues)
+- **Discussions**: [Ask questions and share tips](https://github.com/1devspace/isolated-local-llm-deployment-monitoring-stack/discussions)
+- **Documentation**: [Check the latest docs](https://1devspace.github.io/isolated-local-llm-deployment-monitoring-stack/)
+
+When reporting issues, please include:
+- System information (OS, Docker version)
+- Complete error messages
+- Steps to reproduce
+- Container logs (use the log collection script above)
+
+---
+
+:::tip Debugging Tip
+Start with the health check script at the top of this page. It catches 90% of common configuration issues and provides specific solutions for each problem found.
+:::
+
+Need more help? Check our [GitHub Issues](https://github.com/1devspace/isolated-local-llm-deployment-monitoring-stack/issues) or start a [Discussion](https://github.com/1devspace/isolated-local-llm-deployment-monitoring-stack/discussions).
