@@ -1,15 +1,15 @@
 <!-- Core Badges -->
-[![Build](https://img.shields.io/github/actions/workflow/status/1devspace/isolated-local-llm-deployment-monitoring-stack/build.yml?branch=main)](https://github.com/1devspace/isolated-local-llm-deployment-monitoring-stack/actions)
-[![Coverage](https://img.shields.io/codecov/c/github/1devspace/isolated-local-llm-deployment-monitoring-stack?logo=codecov)](https://app.codecov.io/gh/1devspace/isolated-local-llm-deployment-monitoring-stack)
-[![Version](https://img.shields.io/github/v/release/1devspace/isolated-local-llm-deployment-monitoring-stack?display_name=tag&color=blue)](https://github.com/1devspace/isolated-local-llm-deployment-monitoring-stack/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/1devspace/isolated-local-llm-deployment-monitoring-stack/blob/main/LICENSE)
+[![Build](https://img.shields.io/github/actions/workflow/status/mohamedaminehamdi/isolated-local-llm-deployment-monitoring-stack/build.yml?branch=main)](https://github.com/mohamedaminehamdi/isolated-local-llm-deployment-monitoring-stack/actions)
+[![Coverage](https://img.shields.io/codecov/c/github/mohamedaminehamdi/isolated-local-llm-deployment-monitoring-stack?logo=codecov)](https://app.codecov.io/gh/mohamedaminehamdi/isolated-local-llm-deployment-monitoring-stack)
+[![Version](https://img.shields.io/github/v/release/mohamedaminehamdi/isolated-local-llm-deployment-monitoring-stack?display_name=tag&color=blue)](https://github.com/mohamedaminehamdi/isolated-local-llm-deployment-monitoring-stack/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/mohamedaminehamdi/isolated-local-llm-deployment-monitoring-stack/blob/main/LICENSE)
 
 <!-- Tooling and Stack -->
 [![Prometheus](https://img.shields.io/badge/Monitoring-Prometheus-orange?logo=prometheus)](https://prometheus.io)
 [![Grafana](https://img.shields.io/badge/Dashboard-Grafana-F46800?logo=grafana&logoColor=white)](https://grafana.com)
 [![Ollama](https://img.shields.io/badge/LLM-Ollama-4B0082?logo=data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iIzRiMDA4MiIvPjwvc3ZnPg==)](https://ollama.com)
 [![Docker](https://img.shields.io/badge/Containerized-Docker-blue?logo=docker)](https://www.docker.com)
-[![Medium](https://img.shields.io/badge/Blog-Medium-black?logo=medium)](https://medium.com/@1devspace/run-your-own-local-llm-with-full-monitoring-no-cloud-no-leaks-no-limits-b5b505da9220)
+[![Medium](https://img.shields.io/badge/Blog-Medium-black?logo=medium)](https://medium.com/@mohamedaminehamdi/run-your-own-local-llm-with-full-monitoring-no-cloud-no-leaks-no-limits-b5b505da9220)
 
 # 🧠 Isolated Local LLM Deployment & Monitoring Stack
 
